@@ -5,7 +5,7 @@ import './BotUI.css';
 import logo from '../src/images/oracle-logo.png';
 
 // Define the available options
-const initialProducts = ['Aconext', 'R6'];
+const initialProducts = ['Aconex','P6/Unifier','Opower', 'OPC', 'TPM','EW'];
 const initialSeverities = ['Sev1', 'Sev2', 'Sev3'];
 // NEW: Period options
 const initialPeriods = ['Past 1 Month', 'Past 2 Months', 'Past 1 Year'];

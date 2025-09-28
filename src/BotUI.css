@@ -95,3 +95,49 @@
 .input-form button:hover {
     background-color: #b30000;
 }
+
+/* ------------------------------------------- */
+/* MODIFIED STYLES FOR 3-PER-LINE OPTIONS */
+/* ------------------------------------------- */
+
+.options-container {
+    /* KEY CHANGE: Set background to white */
+    background-color: #f9f9f9; 
+    border-radius: 8px; /* Optional: adds subtle rounding to the options box */
+    align-self: flex-start; /* Aligns the container to the left, like a bot message */
+
+    /* Grid for 3-per-line layout */
+    display: grid; 
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    width: 100%;
+}
+
+.option-button {
+    /* Adjusted to match the provided image style more closely (Red border, white background) */
+    width: 100%; 
+    text-align: center;
+    
+    /* Styles for the button look */
+    padding: 10px 0; /* Increased vertical padding for 'pill' shape */
+    border: 2px solid #cc0000; /* Thicker border for better visibility */
+   /* border-radius: 50px; /* Very rounded for pill shape */
+    color: #cc0000;
+    cursor: pointer;
+    font-size: 0.85em;
+    font-weight: 600; /* Make the text bold */
+    white-space: nowrap; 
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: all 0.2s;
+}
+
+.option-button:hover:not(:disabled) {
+    background-color: #f8e0e0;
+}
+
+.option-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+    background-color: #eeeeee;
+}
