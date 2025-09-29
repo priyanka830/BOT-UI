@@ -1,0 +1,259 @@
+/* BotUI.css */
+
+.chat-container {
+
+    width: 380px;
+
+    height: 550px;
+
+    margin: 20px auto;
+
+    border: 1px solid #ccc;
+
+    border-radius: 8px;
+
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+
+    display: flex;
+
+    flex-direction: column;
+
+    overflow: hidden;
+
+    background-color: #f9f9f9;
+
+}
+
+.chat-header {
+
+    background-color: #F80000;
+    /* Distinct Oracle Red */
+
+    color: white;
+
+    padding: 10px;
+
+    display: flex;
+
+    align-items: center;
+
+}
+
+.oracle-logo {
+
+    width: 30px;
+
+    height: 30px;
+
+    margin-right: 10px;
+
+    background-color: white;
+    /* Simulate a clean logo background */
+
+    padding: 2px;
+
+    border-radius: 4px;
+
+}
+
+.chat-header h2 {
+
+    margin: 0;
+
+    font-size: 1.1em;
+
+}
+
+.messages-window {
+
+    flex-grow: 1;
+
+    padding: 15px;
+
+    overflow-y: auto;
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 10px;
+
+}
+
+.message-bubble {
+
+    max-width: 80%;
+
+    padding: 10px 12px;
+
+    border-radius: 18px;
+
+    line-height: 1.4;
+
+    word-wrap: break-word;
+
+}
+
+.bot {
+
+    background-color: #e6e6e6;
+    /* Light gray for bot */
+
+    align-self: flex-start;
+
+    border-bottom-left-radius: 4px;
+
+}
+
+.user {
+
+    background-color: #90CAF9;
+    /* Light blue for user */
+
+    color: #1A237E;
+
+    align-self: flex-end;
+
+    border-bottom-right-radius: 4px;
+
+}
+
+.input-form {
+
+    display: flex;
+
+    border-top: 1px solid #ccc;
+
+    padding: 10px;
+
+    background-color: white;
+
+}
+
+.input-form input {
+
+    flex-grow: 1;
+
+    padding: 10px;
+
+    border: 1px solid #ddd;
+
+    border-radius: 20px;
+
+    margin-right: 8px;
+
+    font-size: 1em;
+
+}
+
+.input-form button {
+
+    background-color: #F80000;
+
+    color: white;
+
+    border: none;
+
+    padding: 10px 15px;
+
+    border-radius: 20px;
+
+    cursor: pointer;
+
+    font-weight: bold;
+
+    transition: background-color 0.2s;
+
+}
+
+.input-form button:hover {
+
+    background-color: #b30000;
+
+}
+
+/* ------------------------------------------- */
+
+/* MODIFIED STYLES FOR 3-PER-LINE OPTIONS */
+
+/* ------------------------------------------- */
+
+.options-container {
+
+    /* KEY CHANGE: Set background to white */
+
+    background-color: #f9f9f9;
+
+    border-radius: 8px;
+    /* Optional: adds subtle rounding to the options box */
+
+    align-self: flex-start;
+    /* Aligns the container to the left, like a bot message */
+
+    /* Grid for 3-per-line layout */
+
+    display: grid;
+
+    grid-template-columns: repeat(3, 1fr);
+
+    gap: 8px;
+
+    width: 100%;
+
+}
+
+.option-button {
+
+    /* Adjusted to match the provided image style more closely (Red border, white background) */
+
+    width: 100%;
+
+    text-align: center;
+
+
+
+    /* Styles for the button look */
+
+    padding: 10px 0;
+    /* Increased vertical padding for 'pill' shape */
+
+    border: 2px solid #cc0000;
+    /* Thicker border for better visibility */
+
+    border-radius: 50px;
+    /* Very rounded for pill shape */
+
+    color: #cc0000;
+
+    cursor: pointer;
+
+    font-size: 0.85em;
+
+    font-weight: 600;
+    /* Make the text bold */
+
+    white-space: nowrap;
+
+    overflow: hidden;
+
+    text-overflow: ellipsis;
+
+    transition: all 0.2s;
+
+}
+
+.option-button:hover:not(:disabled) {
+
+    background-color: #f8e0e0;
+
+}
+
+.option-button:disabled {
+
+    cursor: not-allowed;
+
+    opacity: 0.6;
+
+    background-color: #eeeeee;
+
+}

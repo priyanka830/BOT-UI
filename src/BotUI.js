@@ -1,299 +1,200 @@
-// BotUI.js
-
-import React, { useState } from 'react';
-import './BotUI.css'; 
+import React, { useState, useEffect } from 'react';
+import './BotUI.css'; // For styling
 import logo from '../src/images/oracle-logo.png';
 
-// Define the available options
-const initialProducts = ['Aconex','P6/Unifier','Opower', 'OPC', 'TPM','EW'];
-const initialSeverities = ['Sev1', 'Sev2', 'Sev3'];
-// NEW: Period options
-const initialPeriods = ['Past 1 Month', 'Past 2 Months', 'Past 1 Year'];
-// NEW: Action options
-const initialActions = ['Get Count', 'Get List'];
+// --- Simulated Data and Functions ---
 
-const BotUI = () => {
-  const [messages, setMessages] = useState([
-    { 
-      id: 1, 
-      text: "Hello! I'm your Oracle IQ Assistant. How can I help you today? Please select a product to continue.", 
-      sender: 'bot', 
-      type: 'text' 
-    },
-    {
-      id: 2,
-      options: initialProducts, 
-      sender: 'bot',
-      type: 'options' 
+const PRODUCTS = ['Aconex', 'P6/Unifier', 'Opower', 'OPC', 'TPM', 'EW'];
+
+// Function to simulate backend data fetch
+const getIncidentSummary = (product) => {
+  // Simulate incident counts for the last period
+  return {
+    product,
+    severity1: Math.floor(Math.random() * 5),
+    severity2: Math.floor(Math.random() * 20),
+    severity3: Math.floor(Math.random() * 50),
+  };
+};
+
+// Function to simulate incident details
+const getIncidentDetails = (product) => {
+  const incDetails = [
+    { inc: 'INC0001', desc: 'Critical DB connection failure', status: 'Resolved', start: '2025-09-01 10:00', severity: 1 },
+    { inc: 'INC0002', desc: 'UI timeout on login page', status: 'In Progress', start: '2025-09-02 14:30', severity: 2 },
+    { inc: 'INC0003', desc: 'Report generation error', status: 'New', start: '2025-09-03 09:15', severity: 3 },
+    { inc: 'INC0004', desc: 'Data sync lag in Europe region', status: 'Closed', start: '2025-09-04 11:45', severity: 1 },
+    { inc: 'INC0005', desc: 'Incorrect data visualization', status: 'Deferred', start: '2025-09-05 16:00', severity: 2 },
+  ];
+  return incDetails.map(detail => ({ ...detail, product }));
+};
+
+const BOT_AVATAR = '🤖';
+const USER_AVATAR = '👤';
+
+// --- Message Components ---
+
+const Message = ({ author, text, isBot }) => (
+  <div className={`message ${isBot ? 'bot' : 'user'}`}>
+    <span className="avatar">{isBot ? BOT_AVATAR : USER_AVATAR}</span>
+    <div className="message-content">{text}</div>
+  </div>
+);
+
+const ProductSelector = ({ onSelect }) => (
+  <div className="product-selector">
+    <p>Please select a product:</p>
+    <div className="product-buttons">
+      {PRODUCTS.map(product => (
+        <button key={product} onClick={() => onSelect(product)}>
+          {product}
+        </button>
+      ))}
+    </div>
+  </div>
+);
+
+const IncidentList = ({ details }) => (
+  <div className="incident-list">
+    <h4>Recent Incidents</h4>
+    <table>
+      <thead>
+        <tr>
+          <th>INC No.</th>
+          <th>Description</th>
+          <th>Status</th>
+          <th>Start Time</th>
+          <th>Severity</th>
+        </tr>
+      </thead>
+      <tbody>
+        {details.map(inc => (
+          <tr key={inc.inc}>
+            <td>{inc.inc}</td>
+            <td>{inc.desc}</td>
+            <td>{inc.status}</td>
+            <td>{inc.start}</td>
+            <td><span className={`severity-${inc.severity}`}>L{inc.severity}</span></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+);
+
+// --- Main Chat Component ---
+
+function BotUI() {
+  const [messages, setMessages] = useState([]);
+  const [currentStep, setCurrentStep] = useState('PRODUCT_SELECT'); // State to control the chat flow
+  const [selectedProduct, setSelectedProduct] = useState(null);
+
+  // Initial bot message
+  useEffect(() => {
+    setMessages([{ author: 'bot', text: 'Hello! I am your Oracle-IQ-Assistant. Which product are you interested in?', isBot: true }]);
+  }, []);
+
+  // Handler to add a new message
+  const addMessage = (text, isBot = false) => {
+    setMessages(prev => [...prev, { author: isBot ? 'bot' : 'user', text, isBot }]);
+  };
+
+  // --- Chat Flow Logic ---
+
+  const handleProductSelect = (product) => {
+    setSelectedProduct(product);
+    addMessage(`I'm interested in ${product}`, false);
+
+    // Simulate API call for incident summary
+    const summary = getIncidentSummary(product);
+    const summaryMessage = (
+      <>
+        For {product} in the last period:
+        <ul>
+          <li>Severity L1: {summary.severity1} incidents</li>
+          <li>Severity L2: {summary.severity2} incidents</li>
+          <li>Severity L3: {summary.severity3} incidents</li>
+        </ul>
+        Do you want to list the incidents?
+      </>
+    );
+
+    addMessage(summaryMessage, true);
+    setCurrentStep('ASK_LIST_INCIDENTS');
+  };
+
+  const handleUserResponse = (response) => {
+    addMessage(response, false);
+
+    if (currentStep === 'ASK_LIST_INCIDENTS') {
+      const lowerResponse = response.toLowerCase();
+      if (lowerResponse.includes('yes') || lowerResponse.includes('list')) {
+        // Simulate API call for incident details
+        const details = getIncidentDetails(selectedProduct);
+        addMessage(<IncidentList details={details} />, true);
+        setCurrentStep('COMPLETE');
+      } else {
+        addMessage('Understood. Is there anything else I can help you with?', true);
+        setCurrentStep('COMPLETE');
+      }
+    } else if (currentStep === 'PRODUCT_SELECT') {
+      // Logic for product selection via text input (optional)
+      const foundProduct = PRODUCTS.find(p => response.toLowerCase().includes(p.toLowerCase()));
+      if (foundProduct) {
+        handleProductSelect(foundProduct);
+      } else {
+        addMessage('Please use the buttons or type a valid product name from the list.', true);
+      }
     }
-  ]);
-
-  const [input, setInput] = useState('');
-  const [optionsSelected, setOptionsSelected] = useState(false);
-  const [severitySelected, setSeveritySelected] = useState(false);
-  // NEW: State for Period selection
-  const [periodSelected, setPeriodSelected] = useState(false);
-  
-  // State to hold the user's choices for context in later messages
-  const [userChoices, setUserChoices] = useState({});
-
-  // --- NEW FUNCTION: Handle Action (Count/List) Click ---
-  const handleActionClick = (action) => {
-    // We don't need a specific 'actionSelected' state since this is the final step before the 'fetching' message.
-    
-    // 1. Add user message
-    const newUserMessage = { id: messages.length + 1, text: action, sender: 'user', type: 'text' };
-    setMessages((prevMessages) => [...prevMessages, newUserMessage]);
-    
-    // 2. Simulate final bot response (the "Fetching" message)
-    setTimeout(() => {
-        const { product, severity, period } = userChoices; // Retrieve context
-
-        const botResponse = {
-            id: messages.length + 2,
-            text: `${action}ing all ${severity} incidents for ${product} from the ${period}. This may take a moment...`,
-            sender: 'bot',
-            type: 'text'
-        };
-        setMessages((prevMessages) => [...prevMessages, botResponse]);
-    }, 1000);
   };
 
+  // Render content based on the current step
+  const renderInputArea = () => {
+    if (currentStep === 'PRODUCT_SELECT') {
+      return <ProductSelector onSelect={handleProductSelect} />;
+    } else if (currentStep === 'ASK_LIST_INCIDENTS') {
+      return (
+        <div className="product-buttons">
+          <button onClick={() => handleUserResponse('Yes, please list them.')}>Yes, List Incidents</button>
+          <button onClick={() => handleUserResponse('No, thank you.')}>No, Thank You</button>
+        </div>
+      );
+    } else if (currentStep === 'COMPLETE') {
+      return (
+        <div className="product-buttons">
+          <button onClick={() => {
+            setMessages([]); // Reset chat
+            setCurrentStep('PRODUCT_SELECT');
+            setSelectedProduct(null);
+          }}>Start New Inquiry</button>
+        </div>
+      );
+    }
 
-  // --- NEW FUNCTION: Handle Period Click ---
-  const handlePeriodClick = (period) => {
-    if (periodSelected) return;
-
-    setPeriodSelected(true);
-    
-    // Update context with the selected period
-    setUserChoices(prev => ({ ...prev, period }));
-
-    // 1. Add user message
-    const newUserMessage = { id: messages.length + 1, text: period, sender: 'user', type: 'text' };
-    setMessages((prevMessages) => [...prevMessages, newUserMessage]);
-    
-    // 2. Simulate bot acknowledgment and ask for action (Count or List)
-    setTimeout(() => {
-        const { severity } = userChoices; // Retrieve severity context
-
-        // Bot text message
-        const botTextResponse = {
-            id: messages.length + 2,
-            text: `Thank you. You selected incidents from ${period}. Do you want to **Get the Count** or the **Full List** of the ${severity} incidents?`,
-            sender: 'bot',
-            type: 'text'
-        };
-        
-        // Bot options message (Action: Count/List)
-        const botOptionsResponse = {
-            id: messages.length + 3,
-            options: initialActions,
-            sender: 'bot',
-            type: 'action-options' // New type for final action
-        };
-
-        setMessages((prevMessages) => [...prevMessages, botTextResponse, botOptionsResponse]);
-    }, 1000);
+    // Default text input for other phases, if needed
+    // return <TextInput onSend={handleUserResponse} />; 
   };
-
-  // --- UPDATED FUNCTION: Handle Severity Click ---
-  const handleSeverityClick = (severity) => {
-    if (severitySelected) return;
-
-    setSeveritySelected(true);
-    
-    // Update context with the selected severity
-    setUserChoices(prev => ({ ...prev, severity }));
-
-    // 1. Add user message (what they clicked)
-    const newUserMessage = { id: messages.length + 1, text: severity, sender: 'user', type: 'text' };
-    setMessages((prevMessages) => [...prevMessages, newUserMessage]);
-    
-    // 2. Simulate bot acknowledgment and ask for Period
-    setTimeout(() => {
-      // Bot text message
-      const botTextResponse = {
-        id: messages.length + 2,
-        text: `Got it, you want to view **${severity}** incidents. Please select the time period you are interested in.`,
-        sender: 'bot',
-        type: 'text'
-      };
-      
-      // Bot options message (Period)
-      const botOptionsResponse = {
-        id: messages.length + 3,
-        options: initialPeriods,
-        sender: 'bot',
-        type: 'period-options' // New type for Period selection
-      };
-
-      setMessages((prevMessages) => [...prevMessages, botTextResponse, botOptionsResponse]);
-    }, 1000);
-  };
-
-
-  // --- UPDATED FUNCTION: Handle Product Selection ---
-  const handleOptionClick = (product) => {
-    if (optionsSelected) return;
-
-    setOptionsSelected(true);
-    
-    // Store the selected product
-    setUserChoices({ product });
-
-    // 1. Add user message
-    const newUserMessage = { id: messages.length + 1, text: product, sender: 'user', type: 'text' };
-    setMessages((prevMessages) => [...prevMessages, newUserMessage]);
-    
-    // 2. Simulate bot acknowledgment and ask for severity
-    setTimeout(() => {
-      // Bot text message
-      const botTextResponse = {
-        id: messages.length + 2,
-        text: `Great! You selected **${product}**. Now, select the severity level of incidents (Sev1, Sev2, Sev3) that you would like to view.`,
-        sender: 'bot',
-        type: 'text'
-      };
-      
-      // Bot options message (Severity)
-      const botOptionsResponse = {
-        id: messages.length + 3,
-        options: initialSeverities,
-        sender: 'bot',
-        type: 'severity-options'
-      };
-
-      setMessages((prevMessages) => [...prevMessages, botTextResponse, botOptionsResponse]);
-    }, 1000);
-  };
-
-  // ... (handleSendMessage remains the same)
-  const handleSendMessage = (e) => {
-    e.preventDefault();
-    if (input.trim() === '') return;
-
-    // 1. Add user message
-    const newUserMessage = { id: messages.length + 1, text: input, sender: 'user', type: 'text' };
-    setMessages((prevMessages) => [...prevMessages, newUserMessage]);
-    setInput('');
-
-    // 2. Simulate a generic bot text response
-    setTimeout(() => {
-      const botResponse = {
-        id: messages.length + 2,
-        text: 'I received your message. How can I help you with your inquiry?',
-        sender: 'bot',
-        type: 'text'
-      };
-      setMessages((prevMessages) => [...prevMessages, botResponse]);
-    }, 1000);
-  };
-
-  // --- JSX Rendering ---
   return (
     <div className="chat-container">
       <header className="chat-header">
         <img
-          src={logo} 
+          src={logo}
           alt="Oracle Logo"
           className="oracle-logo"
         />
-        <h2>Oracle-IQ Assist</h2>
+        <h2>Oracle-IQ-Assistant</h2>
       </header>
 
-      {/* Message Window */}
-      <div className="messages-window">
-        {messages.map((message) => (
-          <div key={message.id} className={`message-wrapper ${message.sender}`}>
-            
-            {/* RENDER TEXT MESSAGES */}
-            {message.type === 'text' && (
-              <div className={`message-bubble ${message.sender}`}>
-                {message.text}
-              </div>
-            )}
-
-            {/* RENDER PRODUCT OPTIONS (Initial set) */}
-            {message.type === 'options' && (
-              <div className="options-container">
-                {message.options.map((option) => (
-                  <button
-                    key={option}
-                    className="option-button"
-                    onClick={() => handleOptionClick(option)}
-                    disabled={optionsSelected}
-                  >
-                    {option}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {/* RENDER SEVERITY OPTIONS (Second set) */}
-            {message.type === 'severity-options' && (
-              <div className="options-container">
-                {message.options.map((option) => (
-                  <button
-                    key={option}
-                    className="option-button severity-button" 
-                    onClick={() => handleSeverityClick(option)}
-                    disabled={severitySelected}
-                  >
-                    {option}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {/* RENDER PERIOD OPTIONS (Third set) */}
-            {message.type === 'period-options' && (
-              <div className="options-container">
-                {message.options.map((option) => (
-                  <button
-                    key={option}
-                    className="option-button period-button" 
-                    onClick={() => handlePeriodClick(option)}
-                    disabled={periodSelected}
-                  >
-                    {option}
-                  </button>
-                ))}
-              </div>
-            )}
-            
-            {/* RENDER ACTION OPTIONS (Final set: Count/List) */}
-            {message.type === 'action-options' && (
-              <div className="options-container">
-                {message.options.map((option) => (
-                  <button
-                    key={option}
-                    className="option-button action-button" 
-                    onClick={() => handleActionClick(option)}
-                    // No disabled state needed here, as it's the final action
-                  >
-                    {option}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+      <div className="messages-area">
+        {messages.map((msg, index) => (
+          <Message key={index} text={msg.text} isBot={msg.isBot} />
         ))}
       </div>
-
-      {/* Input Form */}
-      <form className="input-form" onSubmit={handleSendMessage}>
-        <input
-          type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="Type your message..."
-          aria-label="User input"
-        />
-        <button type="submit" className="send-button">Send</button>
-      </form>
+      <div className="input-area">
+        {renderInputArea()}
+      </div>
     </div>
   );
-};
+}
 
 export default BotUI;
