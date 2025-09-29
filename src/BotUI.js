@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import './BotUI.css'; // For styling
 import logo from '../src/images/oracle-logo.png';
 
-// --- Simulated Data and Functions ---
+// --- Simulated Data and Functions (Same as original) ---
 
 const PRODUCTS = ['Aconex', 'P6/Unifier', 'Opower', 'OPC', 'TPM', 'EW'];
 
@@ -32,7 +32,7 @@ const getIncidentDetails = (product) => {
 const BOT_AVATAR = '🤖';
 const USER_AVATAR = '👤';
 
-// --- Message Components ---
+// --- Message Components (Same as original) ---
 
 const Message = ({ author, text, isBot }) => (
   <div className={`message ${isBot ? 'bot' : 'user'}`}>
@@ -82,11 +82,12 @@ const IncidentList = ({ details }) => (
   </div>
 );
 
+
 // --- Main Chat Component ---
 
 function BotUI() {
   const [messages, setMessages] = useState([]);
-  const [currentStep, setCurrentStep] = useState('PRODUCT_SELECT'); // State to control the chat flow
+  const [currentStep, setCurrentStep] = useState('PRODUCT_SELECT');
   const [selectedProduct, setSelectedProduct] = useState(null);
 
   // Initial bot message
@@ -97,6 +98,14 @@ function BotUI() {
   // Handler to add a new message
   const addMessage = (text, isBot = false) => {
     setMessages(prev => [...prev, { author: isBot ? 'bot' : 'user', text, isBot }]);
+  };
+
+  // MODIFIED: Function to continue the chat flow without clearing messages
+  const continueInquiry = () => {
+    // Only update the step and send the initial bot prompt again
+    addMessage('Great! Which other product are you interested in?', true);
+    setCurrentStep('PRODUCT_SELECT');
+    setSelectedProduct(null); // Clear selected product state
   };
 
   // --- Chat Flow Logic ---
@@ -132,13 +141,29 @@ function BotUI() {
         // Simulate API call for incident details
         const details = getIncidentDetails(selectedProduct);
         addMessage(<IncidentList details={details} />, true);
-        setCurrentStep('COMPLETE');
+      }
+      // After showing details OR declining to list, ask if they want to continue
+      addMessage('Is there anything else I can help you with?', true);
+      setCurrentStep('ASK_FOR_CONTINUE');
+
+    } else if (currentStep === 'ASK_FOR_CONTINUE') {
+      const lowerResponse = response.toLowerCase();
+      if (lowerResponse.includes('yes') || lowerResponse.includes('continue')) {
+        // Use the modified function to continue the chat
+        continueInquiry();
+      } else if (lowerResponse.includes('no') || lowerResponse.includes('exit') || lowerResponse.includes(`i'm good`)) {
+        // Refresh the page
+        addMessage('Thank you for using the Oracle-IQ-Assistant. Goodbye!', true);
+        // Use a small timeout to let the farewell message display before refresh
+        setTimeout(() => {
+          window.location.reload();
+        }, 1500);
+        setCurrentStep('COMPLETE'); // Stop showing interactive input immediately
       } else {
-        addMessage('Understood. Is there anything else I can help you with?', true);
-        setCurrentStep('COMPLETE');
+        addMessage('Please select **Yes** to start a new inquiry or **No** to close the chat.', true);
       }
     } else if (currentStep === 'PRODUCT_SELECT') {
-      // Logic for product selection via text input (optional)
+      // This block handles if a user types in a product instead of clicking a button
       const foundProduct = PRODUCTS.find(p => response.toLowerCase().includes(p.toLowerCase()));
       if (foundProduct) {
         handleProductSelect(foundProduct);
@@ -159,20 +184,19 @@ function BotUI() {
           <button onClick={() => handleUserResponse('No, thank you.')}>No, Thank You</button>
         </div>
       );
-    } else if (currentStep === 'COMPLETE') {
+    } else if (currentStep === 'ASK_FOR_CONTINUE') {
       return (
         <div className="product-buttons">
-          <button onClick={() => {
-            setMessages([]); // Reset chat
-            setCurrentStep('PRODUCT_SELECT');
-            setSelectedProduct(null);
-          }}>Start New Inquiry</button>
+          <button onClick={() => handleUserResponse('Yes, please continue')}>Yes, please continue</button>
+          <button onClick={() => handleUserResponse(`No, I'm good`)}>No, I'm good</button>
         </div>
       );
+    } else if (currentStep === 'COMPLETE') {
+      // Display nothing or a disabled message after "No" and before the page refresh
+      return <p style={{ textAlign: 'center', color: '#888' }}>Closing chat, Bye!...</p>;
     }
 
-    // Default text input for other phases, if needed
-    // return <TextInput onSend={handleUserResponse} />; 
+    return null;
   };
   return (
     <div className="chat-container">
