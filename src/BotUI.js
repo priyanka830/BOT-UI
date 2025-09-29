@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react'; // Import useRef
 import './BotUI.css'; // For styling
 import logo from '../src/images/oracle-logo.png';
 
@@ -89,18 +89,30 @@ function BotUI() {
   const [messages, setMessages] = useState([]);
   const [currentStep, setCurrentStep] = useState('PRODUCT_SELECT');
   const [selectedProduct, setSelectedProduct] = useState(null);
+  // NEW: Create a ref for the messages area
+  const messagesEndRef = useRef(null);
+
+  // Function to handle auto-scrolling
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
 
   // Initial bot message
   useEffect(() => {
     setMessages([{ author: 'bot', text: 'Hello! I am your Oracle-IQ-Assistant. Which product are you interested in?', isBot: true }]);
   }, []);
 
+  // NEW: useEffect to scroll to bottom whenever messages change
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
+
   // Handler to add a new message
   const addMessage = (text, isBot = false) => {
     setMessages(prev => [...prev, { author: isBot ? 'bot' : 'user', text, isBot }]);
   };
 
-  // MODIFIED: Function to continue the chat flow without clearing messages
+  // Function to continue the chat flow without clearing messages
   const continueInquiry = () => {
     // Only update the step and send the initial bot prompt again
     addMessage('Great! Which other product are you interested in?', true);
@@ -108,7 +120,7 @@ function BotUI() {
     setSelectedProduct(null); // Clear selected product state
   };
 
-  // --- Chat Flow Logic ---
+  // --- Chat Flow Logic (Same as before) ---
 
   const handleProductSelect = (product) => {
     setSelectedProduct(product);
@@ -149,7 +161,7 @@ function BotUI() {
     } else if (currentStep === 'ASK_FOR_CONTINUE') {
       const lowerResponse = response.toLowerCase();
       if (lowerResponse.includes('yes') || lowerResponse.includes('continue')) {
-        // Use the modified function to continue the chat
+        // Continue the chat by moving to product selection
         continueInquiry();
       } else if (lowerResponse.includes('no') || lowerResponse.includes('exit') || lowerResponse.includes(`i'm good`)) {
         // Refresh the page
@@ -213,6 +225,8 @@ function BotUI() {
         {messages.map((msg, index) => (
           <Message key={index} text={msg.text} isBot={msg.isBot} />
         ))}
+        {/* NEW: Empty div with ref to mark the end of messages */}
+        <div ref={messagesEndRef} />
       </div>
       <div className="input-area">
         {renderInputArea()}
@@ -222,3 +236,5 @@ function BotUI() {
 }
 
 export default BotUI;
+
+/* NOTE: The CSS code remains unchanged as it already handles the scrollable messages-area. */
